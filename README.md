@@ -15,8 +15,13 @@ Exception logging, exception email alerting, and debug variable logging. All thr
 | `VariableLogger`      | Appends variable dumps with caller location to `var/log/variables.log`                |
 | `ThrowableNormalizer` | Converts a `\Throwable` to a plain array (used by `JsonHandler`)                      |
 | `TraceNormalizer`     | Converts a stack trace to a plain array of `{file, line, function, arguments}` frames |
+| `SuggestionFormatter` | Turns the suggestions of an exception that implements `Suggestions` into lines        |
+
+The reports that `ExceptionLogger` and `ExceptionMailer` send, and the output of `CliExceptionPrinter`, include the suggestions of an exception that implements `Suggestions`, right after its message.
 
 `ExceptionLogger` writes one file per exception, naming it via a configurable `{dateYmd}_{timeHi}_{message}.log` pattern. `BadRequestException` (4xx HTTP errors) can be suppressed independently of other exceptions.
+
+An exception class that implements `NotReported` is never logged or mailed, whatever the configuration says. Use it for exceptions that describe an expected situation rather than a fault, like a service that isn't running or an authorization that has to be renewed, so they don't bury the real errors.
 
 `ExceptionMailer` is only active when all SMTP fields are configured. It clones the PHPMailer instance per sending so the service remains stateless between calls. Mailing failures are silently discarded to ensure that error handling itself never throws.
 

@@ -12,13 +12,16 @@ use Medas\Core\{
     Interfaces\ExceptionHandler,
     StringMaker
 };
+use Medas\ErrorReporting\Formatting\SuggestionFormatter;
 
 #[Service]
 readonly class CliExceptionPrinter implements ExceptionHandler
 {
     public function __construct(
+        private SuggestionFormatter $suggestionFormatter,
+
         #[ConfigValue(TraceArgumentMaxLength::class)]
-        private int $traceArgumentMaxLength,
+        private int                 $traceArgumentMaxLength,
     )
     {
     }
@@ -55,6 +58,8 @@ readonly class CliExceptionPrinter implements ExceptionHandler
             $exception->getCode(),
             $exception->getMessage()
         );
+
+        $this->printSuggestions($exception);
     }
 
     private function printFile(mixed $trace): void
@@ -126,5 +131,22 @@ readonly class CliExceptionPrinter implements ExceptionHandler
         else {
             printf("%s\n", StringMaker::instance()->forceUtf8((string) $argument));
         }
+    }
+
+    private function printSuggestions(\Throwable $exception): void
+    {
+        $lines = $this->suggestionFormatter->lines($exception);
+
+        if ($lines === []) {
+            return;
+        }
+
+        printf("Suggestions:\n");
+
+        foreach ($lines as $line) {
+            printf("   %s\n", $line);
+        }
+
+        printf("\n");
     }
 }

@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace Medas\ErrorReporting\InformationCompilers;
 
 use Medas\Core\{Attributes\Service, Events\DebugInformationGatherer, Exceptions\TraceFormatter};
+use Medas\ErrorReporting\Formatting\SuggestionFormatter;
 
 #[Service]
 readonly class ExceptionCompiler extends BaseCompiler
 {
     public function __construct(
-        private TraceFormatter   $traceFormatter,
-        DebugInformationGatherer $debugInformationGatherer,
+        private SuggestionFormatter $suggestionFormatter,
+        private TraceFormatter      $traceFormatter,
+        DebugInformationGatherer    $debugInformationGatherer,
     )
     {
         parent::__construct($debugInformationGatherer);
@@ -22,6 +24,7 @@ readonly class ExceptionCompiler extends BaseCompiler
         $output = '';
 
         $this->addExceptionMessage($output, $exception);
+        $this->addSuggestions($output, $exception);
         $this->addChainedExceptions($output, $exception);
         $this->addTraceInformation($output, $exception);
         $this->addDebugInformation($output);
@@ -42,6 +45,18 @@ readonly class ExceptionCompiler extends BaseCompiler
             $exception->getLine(),
             $exception->getMessage()
         );
+    }
+
+    private function addSuggestions(string &$output, \Throwable $exception): void
+    {
+        $lines = $this->suggestionFormatter->lines($exception);
+
+        if ($lines === []) {
+            return;
+        }
+
+        $output .= "\n=== SUGGESTIONS ===\n\n";
+        $output .= implode("\n", $lines) . "\n\n";
     }
 
     private function addChainedExceptions(string &$output, \Throwable $exception): void

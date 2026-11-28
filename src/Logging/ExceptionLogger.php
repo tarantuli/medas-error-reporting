@@ -11,7 +11,7 @@ use Medas\Core\{
     Interfaces\DirectoryCreator,
     Interfaces\ExceptionHandler
 };
-use Medas\ErrorReporting\{ConfigOptions, InformationCompilers\ExceptionCompiler};
+use Medas\ErrorReporting\{ConfigOptions, InformationCompilers\ExceptionCompiler, NotReported};
 
 #[Service]
 readonly class ExceptionLogger implements ExceptionHandler
@@ -27,11 +27,11 @@ readonly class ExceptionLogger implements ExceptionHandler
         #[ConfigValue(ConfigOptions\LogExceptions::class)]
         private bool              $logExceptions,
 
-        #[ConfigValue(ConfigOptions\FileNamePattern::class)]
-        private string            $fileNamePattern,
-
         #[ConfigValue(ConfigOptions\FileNameMessageMaxLength::class)]
         private int               $fileNameMessageMaxLength,
+
+        #[ConfigValue(ConfigOptions\FileNamePattern::class)]
+        private string            $fileNamePattern,
         DirectoryCreator          $directoryCreator,
 
         #[ConfigValue(ConfigOptions\LogDirectory::class)]
@@ -45,7 +45,7 @@ readonly class ExceptionLogger implements ExceptionHandler
 
     public function handleException(\Throwable $exception): bool
     {
-        if (!$this->logExceptions) {
+        if (!$this->logExceptions || $exception instanceof NotReported) {
             return false;
         }
 

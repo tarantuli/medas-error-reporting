@@ -10,7 +10,7 @@ use Medas\Core\{
     Interfaces\BadRequestException,
     Interfaces\ExceptionHandler
 };
-use Medas\ErrorReporting\{ConfigOptions, InformationCompilers\ExceptionCompiler};
+use Medas\ErrorReporting\{ConfigOptions, InformationCompilers\ExceptionCompiler, NotReported};
 use PHPMailer\PHPMailer\PHPMailer;
 
 #[Service]
@@ -77,7 +77,7 @@ readonly class ExceptionMailer implements ExceptionHandler
 
     public function handleException(\Throwable $exception): bool
     {
-        if (!$this->emailExceptions || !isset($this->mailer)) {
+        if (!$this->emailExceptions || !isset($this->mailer) || $exception instanceof NotReported) {
             return false;
         }
 
