@@ -14,9 +14,10 @@ readonly class ExceptionCompiler extends BaseCompiler
         private SuggestionFormatter $suggestionFormatter,
         private TraceFormatter      $traceFormatter,
         DebugInformationGatherer    $debugInformationGatherer,
+        SecretHider                 $secretHider,
     )
     {
-        parent::__construct($debugInformationGatherer);
+        parent::__construct($debugInformationGatherer, $secretHider);
     }
 
     public function compile(\Throwable $exception): string
@@ -33,7 +34,7 @@ readonly class ExceptionCompiler extends BaseCompiler
         $this->addPostBodyInformation($output);
         $this->addServerInformation($output);
 
-        return $output;
+        return $this->secretHider->hide($output);
     }
 
     private function addExceptionMessage(string &$output, \Throwable $exception): void

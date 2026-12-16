@@ -10,7 +10,12 @@ use Medas\Core\{
     Interfaces\BadRequestException,
     Interfaces\ExceptionHandler
 };
-use Medas\ErrorReporting\{ConfigOptions, InformationCompilers\ExceptionCompiler, NotReported};
+use Medas\ErrorReporting\{
+    ConfigOptions,
+    InformationCompilers\ExceptionCompiler,
+    InformationCompilers\SecretHider,
+    NotReported
+};
 use PHPMailer\PHPMailer\PHPMailer;
 
 #[Service]
@@ -20,6 +25,7 @@ readonly class ExceptionMailer implements ExceptionHandler
 
     public function __construct(
         private ExceptionCompiler $exceptionCompiler,
+        private SecretHider       $secretHider,
 
         #[ConfigValue(ConfigOptions\EmailExceptions::class)]
         private bool              $emailExceptions,
@@ -105,7 +111,7 @@ readonly class ExceptionMailer implements ExceptionHandler
             '{sender}' => $this->sender ?? 'medas',
             '{file-name}' => basename($exception->getFile()),
             '{line-number}' => $exception->getLine(),
-            '{message}' => mb_substr($exception->getMessage(), 0, 100),
+            '{message}' => mb_substr($this->secretHider->hide($exception->getMessage()), 0, 100),
         ];
 
         return str_replace(

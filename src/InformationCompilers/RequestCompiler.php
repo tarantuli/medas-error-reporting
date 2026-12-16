@@ -19,6 +19,6 @@ readonly class RequestCompiler extends BaseCompiler
         $this->addPostBodyInformation($output);
         $this->addServerInformation($output);
 
-        return $output;
+        return $this->secretHider->hide($output);
     }
 }

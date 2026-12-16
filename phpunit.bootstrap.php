@@ -6,7 +6,7 @@ use Medas\ConfigManager\ConfigManagerPackage;
 use Medas\ConfigOptions\ConfigOptionsPackage;
 use Medas\ErrorReporting\ErrorReportingPackage;
 use Medas\FileSystem\FileSystemPackage;
-use Medas\ObjectInstantiator\ObjectInstantiator;
+use Medas\ObjectInstantiator\{ObjectInstantiator, ObjectInstantiatorPackage};
 use Medas\ServiceManager\{ServiceConfigBuilder, ServiceManager};
 
 chdir(__DIR__);
@@ -19,6 +19,7 @@ new ServiceManager(function (): ServiceConfigBuilder {
         ConfigOptionsPackage::instance(),
         ErrorReportingPackage::instance(),
         FileSystemPackage::instance(),
+        ObjectInstantiatorPackage::instance(),
     ]);
 
     return $config;

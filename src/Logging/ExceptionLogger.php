@@ -11,7 +11,12 @@ use Medas\Core\{
     Interfaces\DirectoryCreator,
     Interfaces\ExceptionHandler
 };
-use Medas\ErrorReporting\{ConfigOptions, InformationCompilers\ExceptionCompiler, NotReported};
+use Medas\ErrorReporting\{
+    ConfigOptions,
+    InformationCompilers\ExceptionCompiler,
+    InformationCompilers\SecretHider,
+    NotReported
+};
 
 #[Service]
 readonly class ExceptionLogger implements ExceptionHandler
@@ -20,6 +25,7 @@ readonly class ExceptionLogger implements ExceptionHandler
 
     public function __construct(
         private ExceptionCompiler $exceptionCompiler,
+        private SecretHider       $secretHider,
 
         #[ConfigValue(ConfigOptions\LogBadRequests::class)]
         private bool              $logBadRequests,
@@ -67,7 +73,11 @@ readonly class ExceptionLogger implements ExceptionHandler
             '{timeHi}' => date('Hi'),
             '{message}'
                 => mb_substr(
-                    (string) preg_replace('/\W+/', '-', strtolower($exception->getMessage())),
+                    (string) preg_replace(
+                        '/\W+/',
+                        '-',
+                        strtolower($this->secretHider->hide($exception->getMessage()))
+                    ),
                     0,
                     $this->fileNameMessageMaxLength
                 ),

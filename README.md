@@ -23,6 +23,8 @@ The reports that `ExceptionLogger` and `ExceptionMailer` send, and the output of
 
 An exception class that implements `NotReported` is never logged or mailed, whatever the configuration says. Use it for exceptions that describe an expected situation rather than a fault, like a service that isn't running or an authorization that has to be renewed, so they don't bury the real errors.
 
+**Secrets are hidden.** `SecretHider` replaces the passwords, tokens, codes and cookies of the current request, and the configured value of every option that implements `IsSensitive`, by `[hidden]`, wherever a report has them: the message, the trace, debug events, headers, query parameters, the body and the server values. For the request it goes by the name a value was sent under, like `password`, `token` or `Authorization`; add names of your own with `error-reporting.secret-names`. Values shorter than 4 characters are left alone. Secrets that are in neither, such as a password typed in the console, aren't recognised: mark the parameters that take those with `#[\SensitiveParameter]`.
+
 `ExceptionMailer` is only active when all SMTP fields are configured. It clones the PHPMailer instance per sending so the service remains stateless between calls. Mailing failures are silently discarded to ensure that error handling itself never throws.
 
 `VariableLogger` reads the source file at the call site to extract the actual argument expressions passed to `log()`, so the log file entry shows the variable name alongside its value rather than just a positional index.
@@ -38,6 +40,7 @@ An exception class that implements `NotReported` is never logged or mailed, what
 | `error-reporting.log-directory`                | `var/log`                          | Directory for log files                                       |
 | `error-reporting.file-name-pattern`            | `{dateYmd}_{timeHi}_{message}.log` | Log file name pattern                                         |
 | `error-reporting.file-name-message-max-length` | `50`                               | Maximum characters from the exception message in the filename |
+| `error-reporting.secret-names`                 | `[]`                               | Names of request fields to hide in reports, besides the usual |
 | `error-reporting.variables-log-file-name`      | `variables.log`                    | File name for `VariableLogger` output                         |
 | `error-reporting.trace-argument-max-length`    | `200`                              | Max string length per trace argument                          |
 

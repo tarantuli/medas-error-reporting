@@ -10,6 +10,7 @@ abstract readonly class BaseCompiler
 {
     public function __construct(
         protected DebugInformationGatherer $debugInformationGatherer,
+        protected SecretHider              $secretHider,
     )
     {
     }
