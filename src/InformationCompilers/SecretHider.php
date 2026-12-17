@@ -7,7 +7,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-
 declare(strict_types=1);
 
 namespace Medas\ErrorReporting\InformationCompilers;
@@ -23,7 +22,7 @@ use Medas\Core\{
 use Medas\ErrorReporting\ConfigOptions\SecretNames;
 
 /**
- * Takes passwords, tokens and other secrets out of a report.
+ * Takes passwords, tokens and other secrets out of a report, and every e-mail address.
  *
  * One value turns up in many places: the body, a header, the server values, an argument in the trace, a debug event.
  * So this doesn't look for the places, but for the values. Wherever the report has one of these, it gets a placeholder
@@ -31,6 +30,8 @@ use Medas\ErrorReporting\ConfigOptions\SecretNames;
  *
  * - what the request sent under a name that says it's secret, and every cookie;
  * - the configured value of every option that implements @class(Medas\Core\Interfaces\IsSensitive).
+ *
+ * E-mail addresses are recognised by what they look like, so also those from elsewhere, such as the database.
  *
  * @notFor Secrets that are in neither, such as a password typed in the console or a token that's generated. Mark the
  *         parameters that take those with `#[\SensitiveParameter]`, which keeps them out of every trace.
@@ -48,6 +49,11 @@ readonly class SecretHider
 
     // Long values may be cut off in a trace or debug event; those are recognised by this much of their start
     private const int RECOGNISABLE_LENGTH = 16;
+
+    // Also as it looks in a URL, with %40. The lengths are the longest an address may have: without them, one long
+    // value, like an uploaded file, would exceed PHP's limits. The domain ends in letters only, so package@1.2.3 stays.
+    private const string EMAIL_ADDRESS = '/[\w.%+\-\x80-\xff][\w.%+\-\'\x80-\xff]{0,63}(?:@|%40)'
+        . '(?:[\w\-\x80-\xff]{1,63}\.){1,10}(?:xn--[a-z0-9\-]{1,59}|[a-z]{2,63})/i';
 
     private CachedImplementorList $sensitiveServices;
 
@@ -88,7 +94,7 @@ readonly class SecretHider
             ...$this->configuredSecrets(),
         ];
 
-        return $this->replace($report, $values);
+        return $this->hideEmailAddresses($this->replace($report, $values));
     }
 
     /**
@@ -109,29 +115,6 @@ readonly class SecretHider
         $data = json_decode($body, true);
 
         return is_array($data) ? $data : null;
-    }
-
-    /**
-     * @param array<mixed> $data
-     * @return string[]
-     */
-    private function secretValues(array $data, bool $isSecret = false): array
-    {
-        $values = [];
-
-        foreach ($data as $name => $value) {
-            $isSecretValue = $isSecret || $this->isSecretName((string) $name);
-
-            if (is_array($value)) {
-                $values = [...$values, ...$this->secretValues($value, $isSecretValue)];
-            }
-            elseif ($isSecretValue && (is_string($value) || is_int($value))) {
-                // The scheme of an Authorization header stays readable: "Bearer [hidden]"
-                $values[] = (string) preg_replace('/^(Bearer|Basic) /i', '', (string) $value);
-            }
-        }
-
-        return $values;
     }
 
     /**
@@ -161,7 +144,9 @@ readonly class SecretHider
     private function configuredSecret(ConfigOption $option): array
     {
         try {
-            $value = $this->optionController->hasValue($option) ? $this->optionController->getValue($option) : null;
+            $value = $this->optionController->hasValue($option)
+                ? $this->optionController->getValue($option)
+                : null;
         }
         catch (\Throwable) {
             return [];
@@ -175,9 +160,39 @@ readonly class SecretHider
         return is_string($password) ? [...$values, $password, rawurldecode($password)] : $values;
     }
 
+    /**
+     * @param array<mixed> $data
+     * @return string[]
+     */
+    private function secretValues(array $data, bool $isSecret = false): array
+    {
+        $values = [];
+
+        foreach ($data as $name => $value) {
+            $isSecretValue = $isSecret || $this->isSecretName((string) $name);
+
+            if (is_array($value)) {
+                $values = [...$values, ...$this->secretValues($value, $isSecretValue)];
+            }
+            elseif ($isSecretValue && (is_string($value) || is_int($value))) {
+                // The scheme of an Authorization header stays readable: "Bearer [hidden]"
+                $values[] = (string) preg_replace('/^(Bearer|Basic) /i', '', (string) $value);
+            }
+        }
+
+        return $values;
+    }
+
     private function isSecretName(string $name): bool
     {
-        return in_array($name, $this->secretNames, true) || preg_match(self::SECRET_NAME, $name) === 1;
+        return in_array($name, $this->secretNames, true)
+            || preg_match(self::SECRET_NAME, $name) === 1;
+    }
+
+    private function hideEmailAddresses(string $report): string
+    {
+        // Nothing at all is better than a report that may have an address in it
+        return preg_replace(self::EMAIL_ADDRESS, self::PLACEHOLDER, $report) ?? self::PLACEHOLDER;
     }
 
     /**
@@ -211,22 +226,6 @@ readonly class SecretHider
         return $report;
     }
 
-    private function hideCutOff(string $report, string $value): string
-    {
-        $start = preg_quote(substr($value, 0, self::RECOGNISABLE_LENGTH), '/');
-
-        // Only a piece of this very value: a secret may start like something harmless, such as a path or URL
-        $hidden = preg_replace_callback(
-            "/$start\S*+/",
-            static fn(array $match): string
-                => str_starts_with($value, rtrim($match[0], "….,;'\")]}")) ? self::PLACEHOLDER : $match[0],
-            $report
-        );
-
-        // Nothing at all is better than a report with a secret in it
-        return $hidden ?? self::PLACEHOLDER;
-    }
-
     /**
      * The value as it is, and as it looks in JSON, a URL and a form body
      *
@@ -252,5 +251,23 @@ readonly class SecretHider
         }
 
         return array_unique($spellings);
+    }
+
+    private function hideCutOff(string $report, string $value): string
+    {
+        $start = preg_quote(substr($value, 0, self::RECOGNISABLE_LENGTH), '/');
+
+        // Only a piece of this very value: a secret may start like something harmless, such as a path or URL
+        $hidden = preg_replace_callback(
+            "/$start\S*+/",
+            static fn(array $match): string
+                => str_starts_with($value, rtrim($match[0], "….,;'\")]}"))
+                    ? self::PLACEHOLDER
+                    : $match[0],
+            $report
+        );
+
+        // Nothing at all is better than a report with a secret in it
+        return $hidden ?? self::PLACEHOLDER;
     }
 }

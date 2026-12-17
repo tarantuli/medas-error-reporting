@@ -25,6 +25,8 @@ An exception class that implements `NotReported` is never logged or mailed, what
 
 **Secrets are hidden.** `SecretHider` replaces the passwords, tokens, codes and cookies of the current request, and the configured value of every option that implements `IsSensitive`, by `[hidden]`, wherever a report has them: the message, the trace, debug events, headers, query parameters, the body and the server values. For the request it goes by the name a value was sent under, like `password`, `token` or `Authorization`; add names of your own with `error-reporting.secret-names`. Values shorter than 4 characters are left alone. Secrets that are in neither, such as a password typed in the console, aren't recognised: mark the parameters that take those with `#[\SensitiveParameter]`.
 
+Everything that looks like an e-mail address is hidden too, wherever it comes from, so also an address from the database in a "Duplicate entry" error. For other personal data in requests, such as names and phone numbers, add the field names to `error-reporting.secret-names`.
+
 `ExceptionMailer` is only active when all SMTP fields are configured. It clones the PHPMailer instance per sending so the service remains stateless between calls. Mailing failures are silently discarded to ensure that error handling itself never throws.
 
 `VariableLogger` reads the source file at the call site to extract the actual argument expressions passed to `log()`, so the log file entry shows the variable name alongside its value rather than just a positional index.

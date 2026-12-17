@@ -7,18 +7,34 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-
 declare(strict_types=1);
 
 namespace Medas\ErrorReportingTest\Functional;
 
 use Medas\ErrorReporting\InformationCompilers\{ExceptionCompiler, RequestCompiler, SecretHider};
 use Medas\ErrorReportingTest\MockUps\FixedOptionController;
-use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\{Attributes\DataProvider, TestCase};
 
 class SecretHiderTest extends TestCase
 {
     private const string PASSWORD = 'Ka/as "é" 12';
+
+    public static function emailAddresses(): array
+    {
+        return [
+            'database error' => [
+                "Duplicate entry '[hidden]' for key 'users.email'",
+                "Duplicate entry 'jan.de-vries+x@mail.example.com' for key 'users.email'",
+            ],
+            'in JSON' => ['{"email":"[hidden]"}', '{"email":"Jan@Example.NL"}'],
+            'in a URL' => ['/x?email=[hidden]&page=2', '/x?email=jan%40example.com&page=2'],
+            'end of a sentence' => ['Sent to [hidden].', 'Sent to jan@example.com.'],
+            'apostrophe' => ['<[hidden]>', "<o'brien@example.com>"],
+            'accents' => ['to [hidden]', "to jos\u{e9}@caf\u{e9}.example.com"],
+            'no address: version' => ['package@1.2.3', 'package@1.2.3'],
+            'no address: attribute' => ['@class(Foo) @see Foo.php', '@class(Foo) @see Foo.php'],
+        ];
+    }
 
     private array $server;
 
@@ -95,16 +111,16 @@ class SecretHiderTest extends TestCase
 
     public function testTextThatOnlyStartsLikeASecretStays(): void
     {
-        self::assertSame(
-            '/home/overs8/account-backend/src/Foo.php',
-            $this->hider(configured: '/home/overs8/account-backend/keys/private.pem')
-                ->hide('/home/overs8/account-backend/src/Foo.php', '')
-        );
+        self::assertSame('/home/overs8/account-backend/src/Foo.php', $this->hider(configured: '/home/overs8/account-backend/keys/private.pem')
+            ->hide('/home/overs8/account-backend/src/Foo.php', ''));
     }
 
     public function testAReportIsMadeWhenTheConfigurationCannotBeRead(): void
     {
-        self::assertSame('report', $this->hider(configured: new \RuntimeException())->hide('report', ''));
+        self::assertSame(
+            'report',
+            $this->hider(configured: new \RuntimeException())->hide('report', '')
+        );
     }
 
     public function testAShortValueIsLeftAlone(): void
@@ -112,6 +128,24 @@ class SecretHiderTest extends TestCase
         $body = '{"password":"1"}';
 
         self::assertSame("13:11 $body", $this->hider()->hide("13:11 $body", $body));
+    }
+
+    #[DataProvider('emailAddresses')]
+    public function testEmailAddressesAreHiddenWhereverTheyComeFrom(string $expected, string $report): void
+    {
+        self::assertSame($expected, $this->hider()->hide($report, ''));
+    }
+
+    public function testALongTextIsNoProblem(): void
+    {
+        $report = str_repeat('a1.', 300_000);
+
+        self::assertSame($report, $this->hider()->hide($report, ''));
+    }
+
+    private function hider(array $secretNames = [], string|\Throwable|null $configured = null): SecretHider
+    {
+        return new SecretHider(new FixedOptionController($configured), $secretNames);
     }
 
     /**
@@ -142,16 +176,10 @@ class SecretHiderTest extends TestCase
     public function testTheReportOfARequestHasNoSecrets(): void
     {
         $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer secret-backend-token';
-
         $report = service(RequestCompiler::class)->compile('GET', '/accounts', 500);
 
         self::assertStringContainsString('Bearer [hidden]', $report);
         self::assertStringNotContainsString('secret-backend-token', $report);
-    }
-
-    private function hider(array $secretNames = [], string|\Throwable|null $configured = null): SecretHider
-    {
-        return new SecretHider(new FixedOptionController($configured), $secretNames);
     }
 
     protected function setUp(): void
