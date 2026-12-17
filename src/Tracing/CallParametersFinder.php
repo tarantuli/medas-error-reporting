@@ -16,68 +16,85 @@ use Medas\Core\Attributes\Service;
 #[Service]
 readonly class CallParametersFinder
 {
-    public function find(string $file, int $line, string $methodName): array
+    private const array OPENING = ['(', '[', '{', '${', '#['];
+    private const array CLOSING = [')', ']', '}'];
+
+    public function find(string $file, int $line, string $name, bool $isFunction = false): array
     {
-        $source = file_get_contents($file);
+        // There's no such file for a call in eval()'d code
+        $source = @file_get_contents($file);
 
         if ($source === false) {
             return [];
         }
 
-        $tokens = \PhpToken::tokenize($source, TOKEN_PARSE);
-        $names = [];
-        $foundStart = false;
-        $depth = 0;
-        $stack = '';
+        $tokens = array_values(array_filter(
+            \PhpToken::tokenize($source),
+            static fn(\PhpToken $token): bool => !$token->is([T_COMMENT, T_DOC_COMMENT])
+        ));
 
         foreach ($tokens as $index => $token) {
-            if ($token->line < $line) {
-                continue;
+            if ($token->line >= $line && $this->isCall($tokens, $index, $name, $isFunction)) {
+                return $this->arguments($tokens, $index + 1);
             }
+        }
 
-            if (!$foundStart
-                    && $index > 0
-                    && $tokens[$index - 1]->is(T_OBJECT_OPERATOR)
-                    && $token->text === $methodName) {
-                $foundStart = true;
+        return [];
+    }
 
-                continue;
-            }
+    /**
+     * @param \PhpToken[] $tokens
+     */
+    private function isCall(array $tokens, int $index, string $name, bool $isFunction): bool
+    {
+        $isMethod = ($tokens[$index - 1] ?? null)?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]) ?? false;
 
-            if (!$foundStart) {
-                continue;
-            }
+        if ($isMethod === $isFunction || ltrim($tokens[$index]->text, '\\') !== $name) {
+            return false;
+        }
 
-            if ($token->is('(')) {
-                ++$depth;
+        $next = $tokens[$index + 1] ?? null;
 
-                if ($depth === 1) {
-                    continue;
-                }
-            }
+        if ($next?->is(T_WHITESPACE)) {
+            $next = $tokens[$index + 2] ?? null;
+        }
 
-            if ($token->is(')')) {
-                --$depth;
-            }
+        return $next?->is('(') ?? false;
+    }
 
-            if ($depth === 0) {
+    /**
+     * @param \PhpToken[] $tokens
+     * @return string[]
+     */
+    private function arguments(array $tokens, int $start): array
+    {
+        $arguments = [];
+        $argument = '';
+        $depth = 0;
+
+        foreach (array_slice($tokens, $start) as $token) {
+            if ($token->is(self::CLOSING) && --$depth === 0) {
                 break;
             }
 
             if ($depth === 1 && $token->is(',')) {
-                $names[] = trim($stack);
-                $stack = '';
-
-                continue;
+                $arguments[] = trim($argument);
+                $argument = '';
+            }
+            elseif ($depth > 0) {
+                $argument .= $token->text;
             }
 
-            $stack .= $token->text;
+            if ($token->is(self::OPENING)) {
+                ++$depth;
+            }
         }
 
-        if ($stack) {
-            $names[] = trim($stack);
+        // Nothing follows a trailing comma
+        if (trim($argument) !== '') {
+            $arguments[] = trim($argument);
         }
 
-        return $names;
+        return $arguments;
     }
 }

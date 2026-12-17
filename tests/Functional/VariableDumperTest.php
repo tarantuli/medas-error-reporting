@@ -44,6 +44,23 @@ class VariableDumperTest extends TestCase
         self::assertStringContainsString('Medas\ServiceManager\ServiceManager', $dumpFileContent);
     }
 
+    public function testGlobalFunction(): void
+    {
+        $fileName = $this->getFileName();
+        $variable = 'lala';
+
+        if (file_exists($fileName)) {
+            unlink($fileName);
+        }
+
+        varlog([$variable, 1], named: $variable);
+
+        $dumpFileContent = file_get_contents($fileName);
+
+        self::assertStringContainsString('  -  [$variable, 1]', $dumpFileContent);
+        self::assertStringContainsString('  -  named: $variable', $dumpFileContent);
+    }
+
     private function getFileName(): string
     {
         $optionResolver = service(OptionController::class);

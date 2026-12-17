@@ -80,6 +80,9 @@ readonly class ExceptionMailer implements ExceptionHandler
             $this->mailer->Username = $username;
             $this->mailer->Password = $password;
 
+            // Most servers refuse a mail without a sender's address, or with one that isn't the account's own
+            $this->mailer->From = PHPMailer::validateAddress($username) ? $username : $receiver;
+
             if ($sender !== null) {
                 $this->mailer->FromName = $sender;
             }

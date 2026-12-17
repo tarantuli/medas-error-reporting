@@ -14,7 +14,7 @@ namespace Medas\ErrorReporting;
 /**
  * Exceptions marked with this interface are left out of the reports: ExceptionLogger doesn't write
  * a log file for them and ExceptionMailer doesn't mail them, whatever log-bad-requests and
- * email-bad-requests say. Other handlers, like the one answering the request, still get them.
+ * e-mail-bad-requests say. Other handlers, like the one answering the request, still get them.
  *
  * For exceptions that describe an expected situation rather than a fault, so a report would only
  * be noise.

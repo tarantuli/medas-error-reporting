@@ -75,7 +75,8 @@ readonly class VariableLogger
         $callParameterNames = $this->callParametersFinder->find(
             $caller['file'],
             $caller['line'],
-            'varlog'
+            'varlog',
+            true
         );
 
         $this->logWithCaller($caller, $callParameterNames, $variables);
@@ -87,7 +88,8 @@ readonly class VariableLogger
 
         file_put_contents($this->fileName, $header, FILE_APPEND);
 
-        foreach ($variables as $i => $variable) {
+        // Named arguments have their name as the key
+        foreach (array_values($variables) as $i => $variable) {
             $content = $this->getContent(
                 $callParameterNames[$i] ?? 'argument ' . ($i + 1),
                 $variable

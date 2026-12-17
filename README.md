@@ -4,7 +4,7 @@ Part of the [Medas framework](https://github.com/tarantuli/medas-core).
 
 ## Description
 
-Exception logging, exception email alerting, and debug variable logging. All three services implement `ExceptionHandler` or are called explicitly, and they compose with the framework's exception handler chain.
+Exception logging, exception email alerting, and debug variable logging. `ExceptionLogger` and `ExceptionMailer` implement `ExceptionHandler`, as does `CliExceptionPrinter`, so they can be registered as the framework's exception handlers. `VariableLogger` is called explicitly.
 
 **Services:**
 
@@ -15,11 +15,12 @@ Exception logging, exception email alerting, and debug variable logging. All thr
 | `VariableLogger`      | Appends variable dumps with caller location to `var/log/variables.log`                |
 | `ThrowableNormalizer` | Converts a `\Throwable` to a plain array (used by `JsonHandler`)                      |
 | `TraceNormalizer`     | Converts a stack trace to a plain array of `{file, line, function, arguments}` frames |
+| `CliExceptionPrinter` | Prints an uncaught exception with its trace and arguments on the console              |
 | `SuggestionFormatter` | Turns the suggestions of an exception that implements `Suggestions` into lines        |
 
 The reports that `ExceptionLogger` and `ExceptionMailer` send, and the output of `CliExceptionPrinter`, include the suggestions of an exception that implements `Suggestions`, right after its message.
 
-`ExceptionLogger` writes one file per exception, naming it via a configurable `{dateYmd}_{timeHi}_{message}.log` pattern. `BadRequestException` (4xx HTTP errors) can be suppressed independently of other exceptions.
+`ExceptionLogger` writes one file per exception, naming it via a configurable `{dateYmd}-{timeHi}_{message}.log` pattern. An exception that gets the same name as an earlier one, so in the same minute and with the same start of the message, replaces it. `BadRequestException`s (4xx HTTP errors) can be suppressed independently of other exceptions.
 
 An exception class that implements `NotReported` is never logged or mailed, whatever the configuration says. Use it for exceptions that describe an expected situation rather than a fault, like a service that isn't running or an authorization that has to be renewed, so they don't bury the real errors.
 
@@ -27,38 +28,38 @@ An exception class that implements `NotReported` is never logged or mailed, what
 
 Everything that looks like an e-mail address is hidden too, wherever it comes from, so also an address from the database in a "Duplicate entry" error. For other personal data in requests, such as names and phone numbers, add the field names to `error-reporting.secret-names`.
 
-`ExceptionMailer` is only active when all SMTP fields are configured. It clones the PHPMailer instance per sending so the service remains stateless between calls. Mailing failures are silently discarded to ensure that error handling itself never throws.
+`ExceptionMailer` is only active when all SMTP fields are configured. It connects with implicit TLS, usually on port 465, and sends from the username when that's an e-mail address, and otherwise from the receiver's address. It clones the PHPMailer instance per sending so the service remains stateless between calls. Mailing failures are silently discarded to ensure that error handling itself never throws.
 
-`VariableLogger` reads the source file at the call site to extract the actual argument expressions passed to `log()`, so the log file entry shows the variable name alongside its value rather than just a positional index.
+`VariableLogger` reads the source file at the call site to extract the actual argument expressions passed to `log()`, so the log file entry shows the variable name alongside its value rather than just a positional index. The global function `varlog()` does the same. Secrets are **not** hidden in this file.
 
 ## Configuration options
 
 **Logging:**
 
-| Option                                 | Default                            | Description                                                   |
-|----------------------------------------|------------------------------------|---------------------------------------------------------------|
-| `error-reporting.log-exceptions`       | `true`                             | Write exception files to disk                                 |
-| `error-reporting.log-bad-requests`             | `false`                            | Also log 4xx `BadRequestException` instances                  |
-| `error-reporting.log-directory`                | `var/log`                          | Directory for log files                                       |
-| `error-reporting.file-name-pattern`            | `{dateYmd}_{timeHi}_{message}.log` | Log file name pattern                                         |
-| `error-reporting.file-name-message-max-length` | `50`                               | Maximum characters from the exception message in the filename |
-| `error-reporting.secret-names`                 | `[]`                               | Names of request fields to hide in reports, besides the usual |
-| `error-reporting.variables-log-file-name`      | `variables.log`                    | File name for `VariableLogger` output                         |
-| `error-reporting.trace-argument-max-length`    | `200`                              | Max string length per trace argument                          |
+| Option                                         | Default                            | Description                                                               |
+|------------------------------------------------|------------------------------------|---------------------------------------------------------------------------|
+| `error-reporting.log-exceptions`               | `true`                             | Write exception files to disk                                             |
+| `error-reporting.log-bad-requests`             | `true`                             | Also log 4xx `BadRequestException` instances                              |
+| `error-reporting.log-directory`                | `var/log`                          | Directory for log files                                                   |
+| `error-reporting.file-name-pattern`            | `{dateYmd}-{timeHi}_{message}.log` | Log file name pattern                                                     |
+| `error-reporting.file-name-message-max-length` | `32`                               | Maximum characters from the exception message in the file name            |
+| `error-reporting.secret-names`                 | `[]`                               | Names of request fields to hide in reports, besides the usual ones        |
+| `error-reporting.variables-log-file-name`      | `variables.log`                    | File name for `VariableLogger` output                                     |
+| `core.trace-argument-max-length`               | `156`                              | Maximum length of a string argument in a trace; an option of `medas-core` |
 
 **Email:**
 
-| Option                             | Default              | Description                                                                     |
-|------------------------------------|----------------------|---------------------------------------------------------------------------------|
-| `error-reporting.email-exceptions`         | `false`              | Send exception emails                                                           |
-| `error-reporting.email.email-bad-requests` | `false`              | Also email 4xx exceptions                                                       |
-| `error-reporting.email.host`               | none                 | SMTP host                                                                       |
-| `error-reporting.email.port`               | none                 | SMTP port                                                                       |
-| `error-reporting.email.username`           | none                 | SMTP username                                                                   |
-| `error-reporting.email.password`           | none                 | SMTP password                                                                   |
-| `error-reporting.email.sender`             | none                 | Display name for the From field                                                 |
-| `error-reporting.email.receiver`           | none                 | Recipient email address                                                         |
-| `error-reporting.email.subject-pattern`    | `{sender} {message}` | Email subject; supports `{sender}`, `{file-name}`, `{line-number}`, `{message}` |
+| Option                                       | Default              | Description                                                                         |
+|----------------------------------------------|----------------------|-------------------------------------------------------------------------------------|
+| `error-reporting.e-mail-exceptions`          | `true`               | Send exception e-mails, once the fields below are set                               |
+| `error-reporting.e-mail.e-mail-bad-requests` | `false`              | Also e-mail 4xx exceptions                                                          |
+| `error-reporting.e-mail.host`                | none                 | SMTP host                                                                           |
+| `error-reporting.e-mail.port`                | `465`                | SMTP port, for implicit TLS                                                         |
+| `error-reporting.e-mail.username`            | none                 | SMTP username, and the sender when it's an e-mail address                           |
+| `error-reporting.e-mail.password`            | none                 | SMTP password                                                                       |
+| `error-reporting.e-mail.sender`              | none                 | Display name for the From field                                                     |
+| `error-reporting.e-mail.receiver`            | none                 | Recipient e-mail address                                                            |
+| `error-reporting.e-mail.subject-pattern`     | `{sender} {message}` | E-mail subject; supports `{sender}`, `{file-name}`, `{line-number}` and `{message}` |
 
 ## Usage
 
@@ -79,13 +80,13 @@ use Medas\ErrorReporting\Logging\ExceptionLogger;
 use Medas\ErrorReporting\Mailing\ExceptionMailer;
 
 // In your ServiceConfig or bootstrap
-$config->addExceptionHandlerClasses(
+$config->addExceptionHandlers(
     ExceptionLogger::class,
     ExceptionMailer::class,
 );
 ```
 
-The framework's exception dispatcher calls each registered handler in order until one returns `true`.
+Every registered handler gets every uncaught exception, also after another one has returned `true`. Only when none of them does is the exception written to `STDERR`.
 
 **Debug variable logging:**
 
@@ -147,10 +148,10 @@ readonly class SlackExceptionNotifier implements ExceptionHandler
 {
     public function handleException(\Throwable $exception): bool
     {
-        // Return true if handled, false to let the next handler try
         $this->slack->notify($exception->getMessage());
 
-        return false; // Allow other handlers to also run
+        // Whether this counts as handled. When no handler does, the exception is also written to STDERR.
+        return true;
     }
 }
 ```
@@ -164,18 +165,18 @@ error-reporting:
   log-exceptions: true
   log-bad-requests: false
   log-directory: var/log
-  file-name-pattern: "{dateYmd}_{timeHi}_{message}.log"
-  file-name-message-max-length: 50
+  file-name-pattern: "{dateYmd}-{timeHi}_{message}.log"
+  file-name-message-max-length: 32
 ```
 
-Produces files like: `var/log/20260522_1430_invalid-invoice-amount.log`
+Produces files like: `var/log/20260522-1430_invalid-invoice-amount.log`
 
 **Configuring email alerts:**
 
 ```yaml
 error-reporting:
-  email-exceptions: true
-  email:
+  e-mail-exceptions: true
+  e-mail:
     host: smtp.example.com
     port: 465
     username: alerts@example.com
@@ -183,12 +184,12 @@ error-reporting:
     sender: "My App"
     receiver: dev@example.com
     subject-pattern: "[{sender}] {file-name}:{line-number} — {message}"
-    email-bad-requests: false
+    e-mail-bad-requests: false
 ```
 
 All SMTP fields (`host`, `port`, `username`, `password`, `receiver`) must be set for email to activate. If any are missing, the mailer silently disables itself.
 
-**`BadRequestException` suppression** — `log-bad-requests` and `email-bad-requests` are `false` by default so that routine client errors (404s, validation failures) do not flood logs or inboxes. Set them to `true` only when debugging client-side issues.
+**`BadRequestException` suppression** — by default, routine client errors (404s, validation failures) are logged but not e-mailed. Set `log-bad-requests` to `false` when they flood the logs.
 
 ## License
 
