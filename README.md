@@ -187,3 +187,11 @@ error-reporting:
 All SMTP fields (`host`, `port`, `username`, `password`, `receiver`) must be set for email to activate. If any are missing, the mailer silently disables itself.
 
 **`BadRequestException` suppression** — `log-bad-requests` and `email-bad-requests` are `false` by default so that routine client errors (404s, validation failures) do not flood logs or inboxes. Set them to `true` only when debugging client-side issues.
+
+## License
+
+Copyright (c) Patrick Morpey
+
+This package is licensed under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/); see the `LICENSE` file.
+In short: you may use it in any project, commercial or otherwise. If you distribute modified versions of these files,
+those files must stay under the MPL 2.0 with their copyright notices intact.
