@@ -11,7 +11,12 @@ declare(strict_types=1);
 
 namespace Medas\ErrorReportingTest\Functional;
 
-use Medas\ErrorReporting\InformationCompilers\{ExceptionCompiler, RequestCompiler, SecretHider};
+use Medas\ErrorReporting\{
+    InformationCompilers\ExceptionCompiler,
+    InformationCompilers\RequestCompiler,
+    InformationCompilers\SecretHider,
+    Printing\CliExceptionPrinter
+};
 use Medas\ErrorReportingTest\MockUps\FixedOptionController;
 use PHPUnit\Framework\{Attributes\DataProvider, TestCase};
 
@@ -171,6 +176,19 @@ class SecretHiderTest extends TestCase
     private function failWith(string $argument): never
     {
         throw new \RuntimeException("refused $argument");
+    }
+
+    public function testTheOutputOnTheConsoleHasNoSecrets(): void
+    {
+        $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer secret-backend-token';
+
+        ob_start();
+        service(CliExceptionPrinter::class)
+            ->handleException(new \RuntimeException('secret-backend-token refused for jan@example.com'));
+        $output = (string) ob_get_clean();
+
+        self::assertStringContainsString('[hidden] refused for [hidden]', $output);
+        self::assertStringNotContainsString('secret-backend-token', $output);
     }
 
     public function testTheReportOfARequestHasNoSecrets(): void

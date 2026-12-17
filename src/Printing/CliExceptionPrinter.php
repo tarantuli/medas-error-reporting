@@ -19,12 +19,13 @@ use Medas\Core\{
     Interfaces\ExceptionHandler,
     StringMaker
 };
-use Medas\ErrorReporting\Formatting\SuggestionFormatter;
+use Medas\ErrorReporting\{Formatting\SuggestionFormatter, InformationCompilers\SecretHider};
 
 #[Service]
 readonly class CliExceptionPrinter implements ExceptionHandler
 {
     public function __construct(
+        private SecretHider         $secretHider,
         private SuggestionFormatter $suggestionFormatter,
 
         #[ConfigValue(TraceArgumentMaxLength::class)]
@@ -45,6 +46,19 @@ readonly class CliExceptionPrinter implements ExceptionHandler
     }
 
     public function printThrowable(\Throwable $exception): void
+    {
+        // The output often ends up in a file, such as the log of a cron job
+        ob_start();
+
+        try {
+            $this->printReport($exception);
+        }
+        finally {
+            echo $this->secretHider->hide((string) ob_get_clean());
+        }
+    }
+
+    private function printReport(\Throwable $exception): void
     {
         foreach (array_reverse($exception->getTrace()) as $trace) {
             $this->printFile($trace);
