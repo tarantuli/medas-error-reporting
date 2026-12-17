@@ -13,6 +13,9 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup};
 
+/**
+ * Config group `'error-reporting'`, which holds the config options of this package.
+ */
 #[Service]
 readonly class ErrorReportingGroup implements ConfigGroup
 {

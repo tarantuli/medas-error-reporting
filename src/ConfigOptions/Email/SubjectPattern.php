@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.subject-pattern`: the subject of the mails, with `{sender}`, `{message}` (its
+ * first 100 characters), `{file-name}` and `{line-number}` as placeholders.
+ */
 #[Service]
 readonly class SubjectPattern implements ConfigOption
 {

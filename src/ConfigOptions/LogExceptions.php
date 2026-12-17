@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.log-exceptions`: whether `ExceptionLogger` writes uncaught exceptions to a file. When
+ * it's off, bad requests aren't logged either.
+ */
 #[Service]
 readonly class LogExceptions implements ConfigOption
 {

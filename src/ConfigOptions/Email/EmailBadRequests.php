@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.e-mail-bad-requests`: whether `ExceptionMailer` also sends a mail for a
+ * `BadRequestException`, so for a request that was refused because of what the client sent.
+ */
 #[Service]
 readonly class EmailBadRequests implements ConfigOption
 {

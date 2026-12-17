@@ -13,6 +13,11 @@ namespace Medas\ErrorReporting\Normalizing;
 
 use Medas\Core\{Attributes\Service, StringMaker};
 
+/**
+ * Turns an exception into an array that can be sent as JSON.
+ *
+ * @notFor Clients that shouldn't see it: secrets in the message and the trace aren't hidden.
+ */
 #[Service]
 readonly class ThrowableNormalizer
 {
@@ -22,6 +27,10 @@ readonly class ThrowableNormalizer
     {
     }
 
+    /**
+     * @return array{message: string, code: int|string, fileName: string, lineNumber: int, trace: array<array<string,
+     *         mixed>>}
+     */
     public function normalize(\Throwable $exception): array
     {
         return [

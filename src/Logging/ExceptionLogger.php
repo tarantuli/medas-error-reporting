@@ -25,6 +25,16 @@ use Medas\ErrorReporting\{
     NotReported
 };
 
+/**
+ * Writes every uncaught exception to a file of its own in the log directory. Register it as an exception handler.
+ *
+ * Exceptions that implement `NotReported` are skipped, and a `BadRequestException` too when that's configured.
+ *
+ * @sideEffect Creating it creates the log directory.
+ * @assumes Only the last of a series is needed: an exception in the same minute, with the same start of its message,
+ *          replaces the one before it. So an error that keeps occurring doesn't fill the disk.
+ * @see ExceptionCompiler
+ */
 #[Service]
 readonly class ExceptionLogger implements ExceptionHandler
 {

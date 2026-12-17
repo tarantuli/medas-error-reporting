@@ -13,6 +13,9 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.receiver`: the address the mails are sent to. It can be only one.
+ */
 #[Service]
 readonly class Receiver implements ConfigOption
 {

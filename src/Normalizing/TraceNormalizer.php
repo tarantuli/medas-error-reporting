@@ -13,9 +13,18 @@ namespace Medas\ErrorReporting\Normalizing;
 
 use Medas\Core\{Attributes\Service, StringMaker};
 
+/**
+ * Turns the trace of an exception into an array that can be sent as JSON. Arguments that aren't a scalar are replaced
+ * by their type.
+ *
+ * @notFor Clients that shouldn't see it: secrets in the arguments aren't hidden.
+ */
 #[Service]
 readonly class TraceNormalizer
 {
+    /**
+     * @return array<array{file: string, line: int, function: string, arguments: string[]}>
+     */
     public function normalize(\Throwable $exception): array
     {
         $paths = [];

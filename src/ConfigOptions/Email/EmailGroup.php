@@ -14,6 +14,9 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup};
 use Medas\ErrorReporting\ConfigOptions\ErrorReportingGroup;
 
+/**
+ * Config group `'e-mail'` in `error-reporting`, which holds the mail server and what `ExceptionMailer` sends with it.
+ */
 #[Service]
 readonly class EmailGroup implements ConfigGroup
 {

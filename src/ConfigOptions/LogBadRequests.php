@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.log-bad-requests`: whether `ExceptionLogger` also logs a `BadRequestException`, so a
+ * request that was refused because of what the client sent.
+ */
 #[Service]
 readonly class LogBadRequests implements ConfigOption
 {

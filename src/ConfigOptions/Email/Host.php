@@ -13,6 +13,9 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.host`: the mail server. Without it, no mails are sent.
+ */
 #[Service]
 readonly class Host implements ConfigOption
 {

@@ -18,6 +18,9 @@ use Medas\Core\{
     Interfaces\IsSensitive
 };
 
+/**
+ * Config option `error-reporting.e-mail.password`: the password of the account on the mail server.
+ */
 #[Service]
 readonly class Password implements ConfigOption, IsSensitive
 {

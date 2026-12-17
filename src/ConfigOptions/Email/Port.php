@@ -13,6 +13,12 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.port`: the port of the mail server.
+ *
+ * @assumes The server expects TLS from the start on it, as is usual on 465. A port for STARTTLS, such as 587, doesn't
+ *          work.
+ */
 #[Service]
 readonly class Port implements ConfigOption
 {

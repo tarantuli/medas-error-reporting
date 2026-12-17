@@ -13,6 +13,12 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.secret-names`: names of request fields that `SecretHider` hides the value of, besides
+ * those it recognises itself, like `password` and `token`. Use it for personal data as well.
+ *
+ * @assumes A name is written exactly as in the request, so upper and lower case matter.
+ */
 #[Service]
 readonly class SecretNames implements ConfigOption
 {

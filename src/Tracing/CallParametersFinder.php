@@ -13,12 +13,21 @@ namespace Medas\ErrorReporting\Tracing;
 
 use Medas\Core\Attributes\Service;
 
+/**
+ * Finds the expressions that were passed in a call, by reading the source code. `VariableLogger` uses them as names for
+ * the values.
+ */
 #[Service]
 readonly class CallParametersFinder
 {
     private const array OPENING = ['(', '[', '{', '${', '#['];
     private const array CLOSING = [')', ']', '}'];
 
+    /**
+     * @param int $line Where the call is. The first call from there on is used.
+     * @param bool $isFunction Whether it's a function rather than a method.
+     * @return string[] The expressions as they're written, without comments. Empty when the call can't be found.
+     */
     public function find(string $file, int $line, string $name, bool $isFunction = false): array
     {
         // There's no such file for a call in eval()'d code

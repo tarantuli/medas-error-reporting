@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.username`: the account on the mail server. If it's an e-mail address, the mails
+ * are sent from that address.
+ */
 #[Service]
 readonly class Username implements ConfigOption
 {

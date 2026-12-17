@@ -19,6 +19,13 @@ use Medas\Core\{
 };
 use Medas\ErrorReporting\{ConfigOptions, Tracing\CallParametersFinder};
 
+/**
+ * Writes the values of variables to a log file, for debugging, with the file and line of the call and the expressions
+ * that were passed. The global function `varlog()` does the same without needing the service.
+ *
+ * @notFor Code that goes to production: nothing is hidden in this file, and nothing limits its size.
+ * @sideEffect Creating it creates the log directory.
+ */
 #[Service]
 readonly class VariableLogger
 {
@@ -50,7 +57,10 @@ readonly class VariableLogger
     }
 
     /**
-     * This method should be called when you directly inject the VariableLogger service
+     * Adds the variables to the log. The names come from the source code of the line that calls it, so with two calls
+     * on one line, both get the names of the first.
+     *
+     * @example $this->variableLogger->log($invoice, $invoice->lines);
      */
     public function log(mixed ...$variables): void
     {
@@ -66,7 +76,9 @@ readonly class VariableLogger
     }
 
     /**
-     * This method should only be called by the global function varlog()
+     * Does the same as `log()`, for the code that called `varlog()`.
+     *
+     * @internal Only for `varlog()`: it takes the file and line of the caller's caller.
      */
     public function logFromGlobalFunction(mixed ...$variables): void
     {

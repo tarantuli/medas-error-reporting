@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions\Email;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail.sender`: the name the mails are sent under, such as that of the application.
+ * It's also `{sender}` in the subject, which is `medas` without this option.
+ */
 #[Service]
 readonly class Sender implements ConfigOption
 {

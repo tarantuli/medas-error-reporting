@@ -21,6 +21,11 @@ use Medas\Core\{
 };
 use Medas\ErrorReporting\{Formatting\SuggestionFormatter, InformationCompilers\SecretHider};
 
+/**
+ * Prints an uncaught exception on the console, with the name and value of every argument in the trace. Register it as
+ * an exception handler. The trace is printed in the order of the calls, so the message is at the end, where it's still
+ * in view.
+ */
 #[Service]
 readonly class CliExceptionPrinter implements ExceptionHandler
 {
@@ -45,6 +50,9 @@ readonly class CliExceptionPrinter implements ExceptionHandler
         return true;
     }
 
+    /**
+     * Prints any exception, also one that was caught. Secrets and e-mail addresses are hidden.
+     */
     public function printThrowable(\Throwable $exception): void
     {
         // The output often ends up in a file, such as the log of a cron job

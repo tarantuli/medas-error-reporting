@@ -25,6 +25,16 @@ use Medas\ErrorReporting\{
 };
 use PHPMailer\PHPMailer\PHPMailer;
 
+/**
+ * Mails every uncaught exception. Register it as an exception handler. It does nothing until the host, username,
+ * password and receiver are configured.
+ *
+ * Exceptions that implement `NotReported` are skipped, and a `BadRequestException` too unless that's configured.
+ *
+ * @performance The request waits until the mail server has answered. An error that keeps occurring sends a mail every
+ *              time.
+ * @see ExceptionCompiler
+ */
 #[Service]
 readonly class ExceptionMailer implements ExceptionHandler
 {
@@ -91,6 +101,10 @@ readonly class ExceptionMailer implements ExceptionHandler
         }
     }
 
+    /**
+     * Returns whether the mail was sent. When the server refuses it or can't be reached, the reason is lost, so use
+     * `ExceptionLogger` as well.
+     */
     public function handleException(\Throwable $exception): bool
     {
         if (!$this->emailExceptions || !isset($this->mailer) || $exception instanceof NotReported) {

@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.e-mail-exceptions`: whether `ExceptionMailer` sends a mail for every uncaught
+ * exception. It's on by default, but nothing is sent until the mail server and receiver are configured too.
+ */
 #[Service]
 readonly class EmailExceptions implements ConfigOption
 {

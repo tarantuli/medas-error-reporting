@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.variables-log-file-name`: the file in the log directory that `VariableLogger` writes
+ * to.
+ */
 #[Service]
 readonly class VariablesLogFileName implements ConfigOption
 {

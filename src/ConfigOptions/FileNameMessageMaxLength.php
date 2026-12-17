@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.file-name-message-max-length`: how much of the exception's message is used for
+ * `{message}` in the name of a log file.
+ */
 #[Service]
 readonly class FileNameMessageMaxLength implements ConfigOption
 {

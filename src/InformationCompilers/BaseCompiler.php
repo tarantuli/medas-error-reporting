@@ -13,6 +13,11 @@ namespace Medas\ErrorReporting\InformationCompilers;
 
 use Medas\Core\Events\DebugInformationGatherer;
 
+/**
+ * Base class of the compilers that write a report as text: the debug events, and everything about the current request.
+ *
+ * @assumes A subclass ends with `SecretHider::hide()`. What the methods here add still has passwords and tokens in it.
+ */
 abstract readonly class BaseCompiler
 {
     public function __construct(

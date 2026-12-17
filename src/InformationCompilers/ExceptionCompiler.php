@@ -14,6 +14,12 @@ namespace Medas\ErrorReporting\InformationCompilers;
 use Medas\Core\{Attributes\Service, Events\DebugInformationGatherer, Exceptions\TraceFormatter};
 use Medas\ErrorReporting\Formatting\SuggestionFormatter;
 
+/**
+ * Writes the report of an exception, as it's logged and mailed: the message, suggestions, causes and trace, then the
+ * debug events and everything about the current request.
+ *
+ * @see SecretHider
+ */
 #[Service]
 readonly class ExceptionCompiler extends BaseCompiler
 {
@@ -27,6 +33,9 @@ readonly class ExceptionCompiler extends BaseCompiler
         parent::__construct($debugInformationGatherer, $secretHider);
     }
 
+    /**
+     * Returns the report, without secrets and e-mail addresses.
+     */
     public function compile(\Throwable $exception): string
     {
         $output = '';

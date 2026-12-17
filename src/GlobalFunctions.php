@@ -12,6 +12,12 @@ declare(strict_types=1);
 use Medas\ErrorReporting\Logging\VariableLogger;
 
 if (!function_exists('varlog')) {
+    /**
+     * Writes variables to the variables log, with the expressions they were passed as. For debugging only.
+     *
+     * @example varlog($invoice, $invoice->lines);
+     * @see VariableLogger
+     */
     function varlog(mixed ...$values): void
     {
         service(VariableLogger::class)->logFromGlobalFunction(...$values);

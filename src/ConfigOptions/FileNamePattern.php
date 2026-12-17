@@ -13,6 +13,12 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.file-name-pattern`: the name of the file `ExceptionLogger` writes an exception to,
+ * with `{dateYmd}`, `{timeHi}` and `{message}` as placeholders.
+ *
+ * @assumes Exceptions that get the same name may replace each other: only the last one is kept.
+ */
 #[Service]
 readonly class FileNamePattern implements ConfigOption
 {

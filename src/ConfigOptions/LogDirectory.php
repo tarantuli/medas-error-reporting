@@ -13,6 +13,10 @@ namespace Medas\ErrorReporting\ConfigOptions;
 
 use Medas\Core\{Attributes\Service, Interfaces\ConfigGroup, Interfaces\ConfigOption};
 
+/**
+ * Config option `error-reporting.log-directory`: where `ExceptionLogger` and `VariableLogger` write their files. A
+ * relative path starts at the working directory. It's created when it doesn't exist.
+ */
 #[Service]
 readonly class LogDirectory implements ConfigOption
 {

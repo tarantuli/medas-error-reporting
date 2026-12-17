@@ -13,9 +13,17 @@ namespace Medas\ErrorReporting\InformationCompilers;
 
 use Medas\Core\Attributes\Service;
 
+/**
+ * Writes a report of the current request without an exception, for a response that's worth looking into anyway.
+ *
+ * @see SecretHider
+ */
 #[Service]
 readonly class RequestCompiler extends BaseCompiler
 {
+    /**
+     * Returns the report, without secrets and e-mail addresses.
+     */
     public function compile(string $method, string $uri, int $statusCode): string
     {
         $output = sprintf("%s %s -> %d\n", $method, $uri, $statusCode);
